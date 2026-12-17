@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aplikasi CBT Sekolah</title>
+<meta name="description" content="Aplikasi ujian CBT dengan database Google Spreadsheet.">
+<style>
+  :root{
+    --biru:#1d4ed8; --biru-tua:#172554; --biru-muda:#dbeafe;
+    --hijau:#15803d; --hijau-muda:#dcfce7;
+    --kuning:#b45309; --kuning-muda:#fef3c7;
+    --merah:#b91c1c; --merah-muda:#fee2e2;
+    --abu:#64748b; --garis:#e2e8f0; --latar:#f1f5f9; --kartu:#ffffff;
+    --teks:#0f172a; --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--latar);color:var(--teks);font-size:16px;line-height:1.5}
+  button{font:inherit;cursor:pointer}
+  input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--teks)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--biru-muda);border-color:var(--biru)}
+  label{display:block;font-weight:600;font-size:.9rem;margin:12px 0 4px}
+  .kecil{font-size:.85rem;color:var(--abu)}
+  .sembunyi{display:none !important}
+
+  /* ---------- Kerangka: sidebar + isi ---------- */
+  .kerangka{display:flex;min-height:100vh}
+  .sidebar{width:230px;flex:0 0 230px;background:var(--biru-tua);color:#e0e7ff;padding:20px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+  .sidebar .logo{font-size:1.25rem;font-weight:800;color:#fff;margin:2px 8px 2px}
+  .sidebar .sub{font-size:.8rem;color:#a5b4fc;margin:0 8px 18px}
+  .navbtn{display:block;width:100%;text-align:left;background:transparent;border:0;color:#e0e7ff;padding:11px 12px;border-radius:8px;font-weight:600}
+  .navbtn:hover{background:rgba(255,255,255,.08)}
+  .navbtn.aktif{background:var(--biru);color:#fff}
+  .sidebar .kaki{margin-top:auto;font-size:.75rem;color:#a5b4fc;padding:0 8px}
+  .isi{flex:1;min-width:0;padding:22px}
+  .isi-dalam{max-width:980px;margin:0 auto}
+  h1{font-size:1.45rem;margin:0 0 4px}
+  h2{font-size:1.15rem;margin:0 0 10px}
+  h3{font-size:1rem;margin:18px 0 8px}
+  .kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:var(--radius);padding:20px;margin:16px 0;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+  .sempit{max-width:480px;margin-left:auto;margin-right:auto}
+
+  /* ---------- Komponen ---------- */
+  .btn{display:inline-block;border:0;border-radius:8px;padding:10px 18px;font-weight:700;background:var(--biru);color:#fff;text-decoration:none}
+  .btn:hover{filter:brightness(1.08)}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn.abu{background:#e2e8f0;color:var(--teks)}
+  .btn.hijau{background:var(--hijau)}
+  .btn.merah{background:var(--merah)}
+  .btn.kuning{background:var(--kuning)}
+  .btn.kecil-btn{padding:6px 10px;font-size:.82rem;border-radius:6px}
+  .baris-btn{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .pesan{border-radius:8px;padding:12px 14px;margin:14px 0;font-weight:600}
+  .pesan.sukses{background:var(--hijau-muda);color:#14532d}
+  .pesan.gagal{background:var(--merah-muda);color:#7f1d1d}
+  .pesan.info{background:var(--biru-muda);color:#1e3a8a}
+  .pesan.peringatan{background:var(--kuning-muda);color:#78350f}
+  .banner-demo{background:var(--kuning-muda);border:1px solid #f59e0b;color:#78350f;border-radius:var(--radius);padding:12px 16px;font-weight:700;margin:0 0 16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+  .grid-ringkasan{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:14px 0}
+  .kotak-angka{background:#f8fafc;border:1px solid var(--garis);border-radius:var(--radius);padding:14px;text-align:center}
+  .kotak-angka .angka{font-size:1.7rem;font-weight:800;line-height:1.1}
+  .kotak-angka .label{font-size:.8rem;color:var(--abu);font-weight:600}
+  .tabel-bungkus{overflow-x:auto;border:1px solid var(--garis);border-radius:var(--radius)}
+  table{border-collapse:collapse;width:100%;min-width:560px;background:#fff}
+  th,td{padding:9px 12px;border-bottom:1px solid var(--garis);text-align:left;font-size:.92rem;vertical-align:middle}
+  th{background:#f8fafc;font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;color:var(--abu)}
+  tr:last-child td{border-bottom:0}
+  .lencana{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:700;white-space:nowrap}
+  .lencana.belum{background:#e2e8f0;color:#334155}
+  .lencana.aktif{background:var(--biru-muda);color:#1e40af}
+  .lencana.selesai{background:var(--hijau-muda);color:#14532d}
+  .lencana.terkunci{background:var(--merah-muda);color:#7f1d1d}
+  .tab-admin{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .tab-admin button{border:1px solid var(--garis);background:#fff;border-radius:999px;padding:8px 16px;font-weight:700}
+  .tab-admin button.aktif{background:var(--biru);color:#fff;border-color:var(--biru)}
+
+  /* ---------- Ujian ---------- */
+  .kepala-ujian{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .timer{font-size:1.35rem;font-weight:800;background:var(--biru-tua);color:#fff;border-radius:10px;padding:6px 16px;font-variant-numeric:tabular-nums}
+  .timer.mepet{background:var(--merah)}
+  .pertanyaan{font-size:1.12rem;font-weight:600;margin:14px 0}
+  .opsi{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+  .opsi button{display:flex;gap:12px;align-items:flex-start;text-align:left;background:#fff;border:2px solid var(--garis);border-radius:10px;padding:13px 15px;width:100%}
+  .opsi button:hover{border-color:#93c5fd}
+  .opsi button.dipilih{border-color:var(--biru);background:var(--biru-muda)}
+  .opsi .huruf{flex:0 0 30px;height:30px;border-radius:50%;background:#e2e8f0;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .opsi button.dipilih .huruf{background:var(--biru);color:#fff}
+  .navigasi-nomor{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  .navigasi-nomor button{width:42px;height:42px;border-radius:9px;border:2px solid var(--garis);background:#fff;font-weight:700;position:relative}
+  .navigasi-nomor button.terjawab{background:var(--hijau-muda);border-color:var(--hijau);color:#14532d}
+  .navigasi-nomor button.ragu{background:var(--kuning-muda);border-color:#f59e0b;color:#78350f}
+  .navigasi-nomor button.sekarang{outline:3px solid var(--biru);outline-offset:1px}
+  .legenda{display:flex;gap:16px;flex-wrap:wrap;font-size:.82rem;color:var(--abu)}
+  .skor-besar{font-size:3.4rem;font-weight:800;line-height:1;color:var(--biru);text-align:center;margin:14px 0 4px}
+  .tengah{text-align:center}
+
+  @media (max-width:760px){
+    .kerangka{flex-direction:column}
+    .sidebar{width:100%;flex:none;height:auto;position:static;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}
+    .sidebar .logo{margin:0 6px 0 2px}
+    .sidebar .sub{display:none}
+    .sidebar .kaki{display:none}
+    .navbtn{width:auto;padding:8px 12px}
+    .isi{padding:14px}
+    .grid2{grid-template-columns:1fr}
+    .kartu{padding:16px}
+  }
+</style>
+</head>
+<body>
+<div class="kerangka">
+  <aside class="sidebar">
+    <div class="logo">📝 CBT Sekolah</div>
+    <p class="sub">Ujian berbasis komputer<br>Database Google Spreadsheet</p>
+    <button class="navbtn aktif" data-view="peserta" type="button">🎓 Peserta</button>
+    <button class="navbtn" data-view="admin" type="button">🛠️ Admin</button>
+    <button class="navbtn" data-view="pengaturan" type="button">⚙️ Pengaturan</button>
+    <div class="kaki">Kunci jawaban tersimpan di spreadsheet dan tidak pernah dikirim ke perangkat peserta.</div>
+  </aside>
+
+  <main class="isi">
+    <div class="isi-dalam">
+      <div id="bannerDemo" class="banner-demo sembunyi">Mode demo — data contoh, belum terhubung spreadsheet. Isi URL backend di menu Pengaturan untuk memakai data asli.</div>
+
+      <!-- ================= PESERTA ================= -->
+      <section id="view-peserta">
+        <h1 id="judulUjian">Ujian CBT</h1>
+        <p class="kecil" id="subJudulUjian">Masuk dengan NIS dan token dari guru/admin.</p>
+
+        <!-- Login peserta -->
+        <div class="kartu sempit" id="kartuLogin">
+          <h2>Masuk Peserta</h2>
+          <div id="pesanLogin"></div>
+          <form id="formLogin">
+            <label for="inputNis">NIS</label>
+            <input id="inputNis" autocomplete="username" inputmode="numeric" placeholder="Contoh: 1001" required>
+            <label for="inputToken">Token</label>
+            <input id="inputToken" autocomplete="current-password" placeholder="Token dari admin" required>
+            <div class="baris-btn">
+              <button class="btn" type="submit" id="btnLogin" style="flex:1">Masuk &amp; Mulai Ujian</button>
+            </div>
+          </form>
+          <p class="kecil" id="petunjukDemoLogin"></p>
+          <p class="kecil">Satu akun hanya bisa aktif di satu perangkat. Bila muncul pesan login ganda / terkunci, minta admin melakukan reset.</p>
+        </div>
+
+        <!-- Ujian -->
+        <div class="kartu sembunyi" id="kartuUjian">
+          <div class="kepala-ujian">
+            <div>
+              <div style="font-weight:800" id="namaPeserta">—</div>
+              <div class="kecil" id="infoPeserta">—</div>
+            </div>
+            <div class="timer" id="timer">--:--</div>
+          </div>
+          <div id="pesanUjian"></div>
+          <p class="kecil" id="infoSoal" style="margin:14px 0 0">Soal 1 dari 1</p>
+          <div class="pertanyaan" id="teksPertanyaan"></div>
+          <div class="opsi" id="daftarOpsi"></div>
+          <div class="baris-btn" style="justify-content:space-between">
+            <button class="btn abu" type="button" id="btnSebelumnya">← Sebelumnya</button>
+            <button class="btn kuning" type="button" id="btnRagu">🚩 Ragu-ragu</button>
+            <button class="btn abu" type="button" id="btnBerikutnya">Berikutnya →</button>
+          </div>
+          <h3>Navigasi Soal</h3>
+          <div class="navigasi-nomor" id="navigasiNomor"></div>
+          <div class="legenda">
+            <span>⬜ Belum dijawab</span><span>🟩 Sudah dijawab</span><span>🟨 Ragu-ragu</span>
+            <span id="infoTerjawab"></span>
+          </div>
+          <div class="baris-btn">
+            <button class="btn hijau" type="button" id="btnKirim" style="flex:1">✅ Kumpulkan Jawaban</button>
+          </div>
+        </div>
+
+        <!-- Hasil -->
+        <div class="kartu sempit sembunyi" id="kartuHasil">
+          <h2 class="tengah">Ujian Selesai 🎉</h2>
+          <div id="pesanHasil"></div>
+          <div class="skor-besar" id="skorBesar">0</div>
+          <p class="tengah" id="detailHasil" style="font-weight:600"></p>
+          <p class="kecil tengah">Skor dihitung di server dari kunci jawaban di spreadsheet.</p>
+          <div class="baris-btn">
+            <button class="btn abu" type="button" id="btnKembaliLogin" style="flex:1">Kembali ke Halaman Masuk</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN ================= -->
+      <section id="view-admin" class="sembunyi">
+        <h1>Panel Admin</h1>
+        <p class="kecil">Monitoring peserta, reset login/pelanggaran, laporan hasil, tambah peserta dan soal.</p>
+
+        <div class="kartu sempit" id="kartuLoginAdmin">
+          <h2>Masuk Admin</h2>
+          <div id="pesanLoginAdmin"></div>
+          <form id="formLoginAdmin">
+            <label for="inputTokenAdmin">Token Admin</label>
+            <input id="inputTokenAdmin" type="password" autocomplete="current-password" placeholder="Token admin dari sheet Pengaturan" required>
+            <div class="baris-btn">
+              <button class="btn" type="submit" id="btnLoginAdmin" style="flex:1">Masuk Panel Admin</button>
+            </div>
+          </form>
+          <p class="kecil">Demi keamanan, token admin hanya disimpan di memori selama halaman ini terbuka — tidak disimpan ke perangkat dan tidak ditulis di kode. Muat ulang halaman = harus masuk lagi.</p>
+          <p class="kecil" id="petunjukDemoAdmin"></p>
+        </div>
+
+        <div id="panelAdmin" class="sembunyi">
+          <div class="baris-btn" style="justify-content:space-between;margin-top:0">
+            <span class="lencana aktif" id="lencanaAdmin">Admin masuk</span>
+            <button class="btn merah kecil-btn" type="button" id="btnKeluarAdmin">Keluar Admin</button>
+          </div>
+          <div class="tab-admin" role="tablist">
+            <button type="button" data-tab="monitoring" class="aktif">Monitoring</button>
+            <button type="button" data-tab="laporan">Laporan Hasil</button>
+            <button type="button" data-tab="tambah-peserta">Tambah Peserta</button>
+            <button type="button" data-tab="tambah-soal">Tambah Soal</button>
+          </div>
+          <div id="pesanAdmin"></div>
+
+          <!-- Monitoring -->
+          <div class="kartu" id="tab-monitoring">
+            <div class="kepala-ujian">
+              <h2 style="margin:0">Monitoring Peserta</h2>
+              <button class="btn kecil-btn" type="button" id="btnRefreshMonitoring">🔄 Muat Ulang</button>
+            </div>
+            <div class="grid-ringkasan" id="ringkasanMonitoring"></div>
+            <label for="cariPeserta">Cari nama / NIS</label>
+            <input id="cariPeserta" placeholder="Ketik untuk menyaring…">
+            <div class="tabel-bungkus" style="margin-top:12px">
+              <table>
+                <thead><tr><th>NIS</th><th>Nama</th><th>Sekolah / Kelas</th><th>Status</th><th>Skor</th><th>Mulai</th><th>Aksi</th></tr></thead>
+                <tbody id="tbodyMonitoring"><tr><td colspan="7" class="kecil">Belum dimuat.</td></tr></tbody>
+              </table>
+            </div>
+            <p class="kecil">Reset Login: peserta bisa masuk lagi dari awal (untuk login ganda / ganti perangkat). Reset Pelanggaran: peserta terkunci bisa melanjutkan ujian.</p>
+          </div>
+
+          <!-- Laporan -->
+          <div class="kartu sembunyi" id="tab-laporan">
+            <div class="kepala-ujian">
+              <h2 style="margin:0">Laporan Hasil</h2>
+              <span>
+                <button class="btn kecil-btn" type="button" id="btnRefreshLaporan">🔄 Muat Ulang</button>
+                <button class="btn hijau kecil-btn" type="button" id="btnUnduhCsv">⬇️ Unduh CSV</button>
+              </span>
+            </div>
+            <div class="tabel-bungkus" style="margin-top:12px">
+              <table>
+                <thead><tr><th>Peringkat</th><th>NIS</th><th>Nama</th><th>Sekolah / Kelas</th><th>Status</th><th>Skor</th><th>Selesai</th></tr></thead>
+                <tbody id="tbodyLaporan"><tr><td colspan="7" class="kecil">Belum dimuat.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tambah peserta -->
+          <div class="kartu sembunyi" id="tab-tambah-peserta">
+            <h2>Tambah Peserta</h2>
+            <form id="formTambahPeserta">
+              <div class="grid2">
+                <div><label for="tpNis">NIS *</label><input id="tpNis" required></div>
+                <div><label for="tpNama">Nama lengkap *</label><input id="tpNama" required></div>
+                <div><label for="tpSekolah">Sekolah</label><input id="tpSekolah"></div>
+                <div><label for="tpKelas">Kelas</label><input id="tpKelas" placeholder="Contoh: 6A"></div>
+                <div><label for="tpToken">Token peserta *</label><input id="tpToken" required placeholder="Buat acak, beda tiap siswa"></div>
+              </div>
+              <div class="baris-btn"><button class="btn" type="submit">Tambah Satu Peserta</button></div>
+            </form>
+            <h3>Tambah Banyak Sekaligus (tempel CSV)</h3>
+            <p class="kecil">Satu peserta per baris, format: <code>nis,nama,sekolah,kelas,token</code>. Baris judul (diawali <code>nis,</code>) otomatis dilewati.</p>
+            <textarea id="csvPeserta" rows="6" placeholder="1004,Siswa Empat,SD Negeri 1 Contoh,6A,TOKEN4&#10;1005,Siswa Lima,SD Negeri 1 Contoh,6A,TOKEN5"></textarea>
+            <div class="baris-btn"><button class="btn hijau" type="button" id="btnTambahPesertaCsv">Tambah dari CSV</button></div>
+          </div>
+
+          <!-- Tambah soal -->
+          <div class="kartu sembunyi" id="tab-tambah-soal">
+            <h2>Tambah Soal</h2>
+            <form id="formTambahSoal">
+              <div class="grid2">
+                <div><label for="tsId">ID soal *</label><input id="tsId" required placeholder="Contoh: S004"></div>
+                <div><label for="tsMapel">Mata pelajaran</label><input id="tsMapel" placeholder="Contoh: Matematika"></div>
+              </div>
+              <label for="tsPertanyaan">Pertanyaan *</label>
+              <textarea id="tsPertanyaan" rows="3" required></textarea>
+              <div class="grid2">
+                <div><label for="tsA">Opsi A</label><input id="tsA"></div>
+                <div><label for="tsB">Opsi B</label><input id="tsB"></div>
+                <div><label for="tsC">Opsi C</label><input id="tsC"></div>
+                <div><label for="tsD">Opsi D</label><input id="tsD"></div>
+                <div>
+                  <label for="tsKunci">Kunci jawaban *</label>
+                  <select id="tsKunci"><option>A</option><option>B</option><option>C</option><option>D</option></select>
+                </div>
+              </div>
+              <div class="baris-btn"><button class="btn" type="submit">Tambah Satu Soal</button></div>
+            </form>
+            <h3>Tambah Banyak Sekaligus (tempel CSV)</h3>
+            <p class="kecil">Satu soal per baris, format: <code>id,mapel,pertanyaan,opsi_a,opsi_b,opsi_c,opsi_d,kunci</code>. Bila pertanyaan mengandung koma, bungkus dengan tanda kutip.</p>
+            <textarea id="csvSoal" rows="5" placeholder='S004,IPA,"Air membeku pada suhu ... derajat Celcius",0,10,50,100,A'></textarea>
+            <div class="baris-btn"><button class="btn hijau" type="button" id="btnTambahSoalCsv">Tambah dari CSV</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PENGATURAN ================= -->
+      <section id="view-pengaturan" class="sembunyi">
+        <h1>Pengaturan</h1>
+        <p class="kecil">Sambungkan aplikasi ini ke backend Google Apps Script (database Google Spreadsheet).</p>
+        <div class="kartu">
+          <h2>Alamat Backend (URL Web App)</h2>
+          <div id="pesanPengaturan"></div>
+          <label for="inputUrlBackend">URL Web App Apps Script (berakhiran /exec)</label>
+          <input id="inputUrlBackend" type="url" placeholder="https://script.google.com/macros/s/XXXX/exec" autocomplete="off">
+          <p class="kecil">URL backend spreadsheet Di sudah tertanam di file ini, peserta tinggal login. Kolom ini hanya untuk mengganti URL bila deploy ulang; kosongkan untuk kembali ke URL bawaan.</p>
+          <div class="baris-btn">
+            <button class="btn" type="button" id="btnSimpanUrl">💾 Simpan URL</button>
+            <button class="btn abu" type="button" id="btnTesPing">📡 Tes Koneksi (Ping)</button>
+            <button class="btn merah" type="button" id="btnHapusUrl">Hapus URL (Mode Demo)</button>
+          </div>
+          <h3>Pengaturan Lokal Perangkat Ini</h3>
+          <div class="grid2">
+            <div>
+              <label for="inputDurasiLokal">Durasi cadangan (menit)</label>
+              <input id="inputDurasiLokal" type="number" min="1" max="600" value="60">
+              <p class="kecil">Dipakai hanya bila server tidak mengirim durasi_menit saat login.</p>
+            </div>
+            <div>
+              <label for="inputAntiCurang">Kunci otomatis saat pindah tab/aplikasi</label>
+              <select id="inputAntiCurang">
+                <option value="0">Mati (disarankan untuk uji coba)</option>
+                <option value="1">Hidup — peserta terkunci, admin harus reset pelanggaran</option>
+              </select>
+              <p class="kecil">Bila hidup, berpindah tab saat ujian melaporkan pelanggaran ke server.</p>
+            </div>
+          </div>
+          <div class="baris-btn">
+            <button class="btn abu" type="button" id="btnSimpanLokal">Simpan Pengaturan Lokal</button>
+            <button class="btn kuning" type="button" id="btnResetDemo">↩️ Atur Ulang Data Demo</button>
+          </div>
+        </div>
+        <div class="kartu">
+          <h2>Cara Pakai Singkat</h2>
+          <ol style="margin:0;padding-left:20px">
+            <li>Buat Google Sheet + deploy Apps Script sesuai <b>PANDUAN.md</b>, salin URL Web App <code>/exec</code>.</li>
+            <li>Tempel URL di atas, klik <b>Simpan URL</b>, lalu <b>Tes Koneksi</b>.</li>
+            <li>Admin masuk di menu <b>Admin</b> dengan token_admin dari sheet Pengaturan.</li>
+            <li>Tambahkan peserta &amp; soal dari panel admin (atau langsung di spreadsheet).</li>
+            <li>Bagikan alamat halaman ini ke peserta; peserta masuk dengan NIS + token.</li>
+          </ol>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Aplikasi CBT satu file — frontend statis (GitHub Pages).
+   Backend: Google Apps Script Web App (database Spreadsheet).
+   API POST JSON {action: ...} -> respons {ok: true/false, ...}
+   Kunci jawaban TIDAK pernah ada di file ini untuk data asli;
+   kunci hanya ada di sheet Soal dan skor dihitung di server.
+   (Pengecualian: soal CONTOH mode demo di bawah, agar demo bisa
+   menghitung skor tanpa server. Soal asli jangan ditaruh di sini.)
+   Token admin TIDAK disimpan ke localStorage/kode — memori sesi saja.
+   ============================================================ */
+
+var KUNCI_URL = "cbt_backend_url";
+var URL_BACKEND_BAWAAN = "https://script.google.com/macros/s/AKfycbwcPGX9SWgjNPRkUWENZSxgHjfvzia6yPe4egGK0YBf95TxTiEg-ugV38uDmEac_Gbffw/exec"; // URL Web App milik Di (17 Des 2026) — peserta tidak perlu mengisi lagi
+var KUNCI_DURASI = "cbt_durasi_lokal";
+var KUNCI_ANTICURANG = "cbt_anti_curang";
+var KUNCI_DEMO = "cbt_demo_state_v1";
+var KUNCI_SESI = "cbt_sesi_peserta"; // sessionStorage: tahan muat-ulang, hilang saat tab ditutup
+
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function pesan(el, teks, jenis){
+  if(!teks){ el.innerHTML = ""; return; }
+  el.innerHTML = '<div class="pesan ' + (jenis || "info") + '">' + esc(teks) + "</div>";
+}
+function backendUrl(){ return (localStorage.getItem(KUNCI_URL) || URL_BACKEND_BAWAAN).trim(); }
+function modeDemo(){ return !backendUrl(); }
+
+/* ---------------- Panggilan API ----------------
+   Content-Type text/plain dipakai sengaja: Apps Script tidak
+   menjawab preflight CORS (OPTIONS), jadi body JSON dikirim
+   sebagai teks biasa agar browser tidak memblokir permintaan. */
+function api(payload){
+  if(modeDemo()) return demoApi(payload);
+  return fetch(backendUrl(), {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload),
+    redirect: "follow"
+  }).then(function(r){
+    return r.text().then(function(t){
+      try { return JSON.parse(t); }
+      catch(e){ throw new Error("Respons server bukan JSON. Periksa URL Web App (harus berakhiran /exec) dan deployment Apps Script."); }
+    });
+  }).catch(function(err){
+    if(err instanceof TypeError) throw new Error("Tidak bisa menghubungi backend. Periksa koneksi internet dan URL Web App di Pengaturan.");
+    throw err;
+  });
+}
+function pesanError(res){
+  var peta = {
+    login_ganda: "Akun sudah aktif di perangkat lain. Minta admin reset login.",
+    terkunci: "Akun terkunci karena pelanggaran. Minta admin reset pelanggaran.",
+    sudah_selesai: "Ujian sudah dikumpulkan."
+  };
+  if(res && res.pesan) return res.pesan;
+  if(res && peta[res.error]) return peta[res.error];
+  return (res && res.error) || "Terjadi kesalahan. Coba lagi.";
+}
+
+/* ============================================================
+   MODE DEMO — data contoh lokal (bukan data asli).
+   Meniru perilaku API backend agar alur bisa dicoba tanpa
+   spreadsheet. Status demo disimpan di localStorage perangkat.
+   ============================================================ */
+var DEMO_TOKEN_ADMIN = "demo123";
+function demoAwal(){
+  return {
+    pengaturan: { nama_ujian: "Tryout TKA Kelas 6 (Demo)", durasi_menit: 10 },
+    peserta: [
+      { nis:"1001", nama:"Contoh Siswa Satu", sekolah:"SD Negeri 1 Contoh", kelas:"6A", token:"TOKEN1", status:"belum", skor:"", waktu_mulai:"", waktu_selesai:"" },
+      { nis:"1002", nama:"Contoh Siswa Dua", sekolah:"SD Negeri 1 Contoh", kelas:"6A", token:"TOKEN2", status:"belum", skor:"", waktu_mulai:"", waktu_selesai:"" },
+      { nis:"1003", nama:"Contoh Siswa Tiga", sekolah:"SD Negeri 2 Contoh", kelas:"6B", token:"TOKEN3", status:"belum", skor:"", waktu_mulai:"", waktu_selesai:"" }
+    ],
+    soal: [
+      { id:"S001", mapel:"Matematika", pertanyaan:"Hasil dari 25 + 17 adalah ...", opsi_a:"32", opsi_b:"42", opsi_c:"52", opsi_d:"62", kunci:"B" },
+      { id:"S002", mapel:"Bahasa Indonesia", pertanyaan:"Lawan kata 'rajin' adalah ...", opsi_a:"tekun", opsi_b:"malas", opsi_c:"cepat", opsi_d:"pandai", kunci:"B" },
+      { id:"S003", mapel:"IPA", pertanyaan:"Planet terdekat dari Matahari adalah ...", opsi_a:"Venus", opsi_b:"Bumi", opsi_c:"Merkurius", opsi_d:"Mars", kunci:"C" },
+      { id:"S004", mapel:"Matematika", pertanyaan:"Hasil dari 8 × 7 adalah ...", opsi_a:"54", opsi_b:"56", opsi_c:"63", opsi_d:"48", kunci:"B" },
+      { id:"S005", mapel:"IPA", pertanyaan:"Bagian tumbuhan yang berfungsi menyerap air adalah ...", opsi_a:"daun", opsi_b:"bunga", opsi_c:"akar", opsi_d:"batang", kunci:"C" }
+    ]
+  };
+}
+function demoMuat(){
+  try {
+    var raw = localStorage.getItem(KUNCI_DEMO);
+    if(raw){ var d = JSON.parse(raw); if(d && d.peserta && d.soal) return d; }
+  } catch(e){}
+  var awal = demoAwal(); demoSimpan(awal); return awal;
+}
+function demoSimpan(d){ try{ localStorage.setItem(KUNCI_DEMO, JSON.stringify(d)); }catch(e){} }
+function demoSekarang(){
+  var d = new Date(), p = function(n){ return (n<10?"0":"")+n; };
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
+}
+function demoApi(req){
+  return new Promise(function(resolve){
+    setTimeout(function(){ resolve(demoProses(req || {})); }, 120);
+  });
+}
+function demoProses(req){
+  var d = demoMuat();
+  var cari = function(nis){ return d.peserta.filter(function(p){ return String(p.nis)===String(nis); })[0] || null; };
+  var authPeserta = function(){
+    var p = cari(req.nis);
+    if(!p || String(p.token) !== String(req.token || "")) return null;
+    return p;
+  };
+  var authAdmin = function(){ return String(req.token_admin || "") === DEMO_TOKEN_ADMIN; };
+  switch(req.action){
+    case "ping":
+      return { ok:true, pesan:"Backend CBT aktif (mode demo)", waktu:demoSekarang() };
+    case "login": {
+      if(!req.nis || !req.token) return { ok:false, error:"NIS dan token wajib diisi" };
+      var p = cari(req.nis);
+      if(!p) return { ok:false, error:"NIS tidak terdaftar" };
+      if(String(p.token) !== String(req.token)) return { ok:false, error:"Token salah" };
+      if(p.status === "aktif") return { ok:false, error:"login_ganda", pesan:"Akun sudah aktif di perangkat lain. Minta admin reset login." };
+      if(p.status === "terkunci") return { ok:false, error:"terkunci", pesan:"Akun terkunci karena pelanggaran. Minta admin reset pelanggaran." };
+      if(p.status === "selesai") return { ok:false, error:"sudah_selesai", pesan:"Ujian sudah dikumpulkan.", skor:p.skor };
+      p.status = "aktif"; if(!p.waktu_mulai) p.waktu_mulai = demoSekarang();
+      demoSimpan(d);
+      return { ok:true, peserta:{ nis:p.nis, nama:p.nama, sekolah:p.sekolah, kelas:p.kelas }, pengaturan:d.pengaturan };
+    }
+    case "ambil_soal": {
+      if(!authPeserta()) return { ok:false, error:"NIS/token tidak valid" };
+      var mapel = String(req.mapel || "").toLowerCase();
+      var soal = d.soal.filter(function(s){ return !mapel || String(s.mapel).toLowerCase()===mapel; })
+        .map(function(s){ return { id:s.id, mapel:s.mapel, pertanyaan:s.pertanyaan, opsi_a:s.opsi_a, opsi_b:s.opsi_b, opsi_c:s.opsi_c, opsi_d:s.opsi_d }; });
+      return { ok:true, jumlah:soal.length, soal:soal };
+    }
+    case "kirim_jawaban": {
+      var pp = authPeserta(); if(!pp) return { ok:false, error:"NIS/token tidak valid" };
+      if(!Array.isArray(req.jawaban)) return { ok:false, error:"Field jawaban harus array [{id_soal, jawaban}]" };
+      var kunci = {}; d.soal.forEach(function(s){ kunci[String(s.id)] = String(s.kunci).toUpperCase(); });
+      var benar = 0;
+      req.jawaban.forEach(function(j){
+        if(kunci[String(j.id_soal)] && String(j.jawaban||"").toUpperCase() === kunci[String(j.id_soal)]) benar++;
+      });
+      var total = Object.keys(kunci).length;
+      var skor = total ? Math.round(benar/total*100) : 0;
+      pp.skor = skor; pp.status = "selesai"; pp.waktu_selesai = demoSekarang();
+      demoSimpan(d);
+      return { ok:true, benar:benar, total_soal:total, skor:skor };
+    }
+    case "lapor_pelanggaran": {
+      var pv = authPeserta(); if(!pv) return { ok:false, error:"NIS/token tidak valid" };
+      pv.status = "terkunci"; demoSimpan(d);
+      return { ok:true, pesan:"Status peserta dikunci karena pelanggaran" };
+    }
+    case "monitoring": {
+      if(!authAdmin()) return { ok:false, error:"Token admin salah" };
+      var ringkasan = { total:d.peserta.length, belum:0, aktif:0, terkunci:0, selesai:0 };
+      d.peserta.forEach(function(p){ if(ringkasan.hasOwnProperty(p.status)) ringkasan[p.status]++; });
+      return { ok:true, ringkasan:ringkasan, peserta:d.peserta.map(function(p){
+        return { nis:p.nis, nama:p.nama, sekolah:p.sekolah, kelas:p.kelas, status:p.status, skor:p.skor, waktu_mulai:p.waktu_mulai, waktu_selesai:p.waktu_selesai };
+      })};
+    }
+    case "reset_login": {
+      if(!authAdmin()) return { ok:false, error:"Token admin salah" };
+      var pr = cari(req.nis); if(!pr) return { ok:false, error:"NIS tidak terdaftar" };
+      pr.status = "belum"; pr.waktu_mulai = ""; demoSimpan(d);
+      return { ok:true, pesan:"Login " + pr.nama + " direset, peserta bisa masuk lagi" };
+    }
+    case "reset_pelanggaran": {
+      if(!authAdmin()) return { ok:false, error:"Token admin salah" };
+      var pq = cari(req.nis); if(!pq) return { ok:false, error:"NIS tidak terdaftar" };
+      pq.status = "aktif"; demoSimpan(d);
+      return { ok:true, pesan:"Pelanggaran " + pq.nama + " direset, peserta bisa lanjut ujian" };
+    }
+    case "tambah_peserta": {
+      if(!authAdmin()) return { ok:false, error:"Token admin salah" };
+      var ditambah = 0, gagal = [];
+      (Array.isArray(req.peserta) ? req.peserta : []).forEach(function(p){
+        if(!p.nis || !p.nama || !p.token){ gagal.push(p.nis || "(tanpa nis)"); return; }
+        if(cari(p.nis)){ gagal.push(p.nis + " (sudah ada)"); return; }
+        d.peserta.push({ nis:String(p.nis), nama:p.nama, sekolah:p.sekolah||"", kelas:p.kelas||"", token:String(p.token), status:"belum", skor:"", waktu_mulai:"", waktu_selesai:"" });
+        ditambah++;
+      });
+      demoSimpan(d);
+      return { ok:true, ditambah:ditambah, gagal:gagal };
+    }
+    case "tambah_soal": {
+      if(!authAdmin()) return { ok:false, error:"Token admin salah" };
+      var ditambahS = 0, gagalS = [];
+      (Array.isArray(req.soal) ? req.soal : []).forEach(function(s){
+        var k = String(s.kunci || "").toUpperCase();
+        if(!s.id || !s.pertanyaan || ["A","B","C","D"].indexOf(k) < 0){ gagalS.push(s.id || "(tanpa id)"); return; }
+        d.soal.push({ id:String(s.id), mapel:s.mapel||"", pertanyaan:s.pertanyaan, opsi_a:s.opsi_a||"", opsi_b:s.opsi_b||"", opsi_c:s.opsi_c||"", opsi_d:s.opsi_d||"", kunci:k });
+        ditambahS++;
+      });
+      demoSimpan(d);
+      return { ok:true, ditambah:ditambahS, gagal:gagalS };
+    }
+    case "laporan_hasil": {
+      if(!authAdmin()) return { ok:false, error:"Token admin salah" };
+      var hasil = d.peserta.map(function(p){
+        return { nis:p.nis, nama:p.nama, sekolah:p.sekolah, kelas:p.kelas, status:p.status, skor:Number(p.skor)||0, waktu_mulai:p.waktu_mulai, waktu_selesai:p.waktu_selesai };
+      }).sort(function(a,b){ return b.skor - a.skor; });
+      return { ok:true, jumlah:hasil.length, hasil:hasil };
+    }
+    default:
+      return { ok:false, error:"Aksi tidak dikenal: " + req.action };
+  }
+}
+
+/* ============================================================
+   Navigasi antar-menu
+   ============================================================ */
+function tampilView(nama){
+  ["peserta","admin","pengaturan"].forEach(function(v){
+    $("view-"+v).classList.toggle("sembunyi", v !== nama);
+  });
+  document.querySelectorAll(".navbtn").forEach(function(b){
+    b.classList.toggle("aktif", b.getAttribute("data-view") === nama);
+  });
+  window.scrollTo(0,0);
+}
+document.querySelectorAll(".navbtn").forEach(function(b){
+  b.addEventListener("click", function(){ tampilView(b.getAttribute("data-view")); });
+});
+function segarkanBanner(){
+  var demo = modeDemo();
+  $("bannerDemo").classList.toggle("sembunyi", !demo);
+  $("petunjukDemoLogin").textContent = demo
+    ? "Mode demo: coba NIS 1001 dengan token TOKEN1 (atau 1002/TOKEN2, 1003/TOKEN3)."
+    : "";
+  $("petunjukDemoAdmin").textContent = demo
+    ? "Mode demo: token admin contoh adalah demo123."
+    : "";
+  $("inputUrlBackend").value = backendUrl();
+}
+
+/* ============================================================
+   PESERTA — login, ujian berwaktu, kirim jawaban
+   ============================================================ */
+var sesi = null;        // {nis, token, peserta, pengaturan, soal, jawaban:{}, ragu:{}, indeks, batasWaktu}
+var timerId = null;
+var sedangKirim = false;
+
+function simpanSesi(){
+  try{
+    if(sesi) sessionStorage.setItem(KUNCI_SESI, JSON.stringify(sesi));
+    else sessionStorage.removeItem(KUNCI_SESI);
+  }catch(e){}
+}
+function durasiMenit(pengaturan){
+  var dariServer = pengaturan ? Number(pengaturan.durasi_menit) : NaN;
+  if(dariServer && dariServer > 0) return dariServer;
+  var lokal = Number(localStorage.getItem(KUNCI_DURASI));
+  return (lokal && lokal > 0) ? lokal : 60;
+}
+
+$("formLogin").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var nis = $("inputNis").value.trim();
+  var token = $("inputToken").value.trim();
+  var btn = $("btnLogin");
+  btn.disabled = true; btn.textContent = "Memeriksa…";
+  pesan($("pesanLogin"), "", "");
+  api({ action:"login", nis:nis, token:token }).then(function(res){
+    if(!res.ok){
+      if(res.error === "sudah_selesai" && res.skor !== undefined && res.skor !== ""){
+        tampilHasil(Number(res.skor), null, null, "Ujian sudah dikumpulkan sebelumnya.");
+      } else {
+        pesan($("pesanLogin"), pesanError(res), "gagal");
+      }
+      return null;
+    }
+    var pengaturan = res.pengaturan || {};
+    sesi = {
+      nis: nis, token: token, peserta: res.peserta || { nis:nis, nama:nis },
+      pengaturan: pengaturan, soal: [], jawaban: {}, ragu: {}, indeks: 0,
+      batasWaktu: Date.now() + durasiMenit(pengaturan) * 60 * 1000
+    };
+    return api({ action:"ambil_soal", nis:nis, token:token });
+  }).then(function(res){
+    if(!res) return;
+    if(!res.ok){ pesan($("pesanLogin"), pesanError(res), "gagal"); sesi = null; return; }
+    sesi.soal = Array.isArray(res.soal) ? res.soal : [];
+    if(!sesi.soal.length){
+      pesan($("pesanLogin"), "Belum ada soal di server. Hubungi admin.", "peringatan");
+      sesi = null; return;
+    }
+    simpanSesi();
+    mulaiUjian();
+  }).catch(function(err){
+    pesan($("pesanLogin"), err.message, "gagal");
+  }).then(function(){
+    btn.disabled = false; btn.textContent = "Masuk & Mulai Ujian";
+  });
+});
+
+function mulaiUjian(){
+  $("kartuLogin").classList.add("sembunyi");
+  $("kartuHasil").classList.add("sembunyi");
+  $("kartuUjian").classList.remove("sembunyi");
+  var p = sesi.peserta || {};
+  $("namaPeserta").textContent = p.nama || sesi.nis;
+  $("infoPeserta").textContent = "NIS " + sesi.nis +
+    (p.sekolah ? " • " + p.sekolah : "") + (p.kelas ? " • Kelas " + p.kelas : "");
+  if(sesi.pengaturan && sesi.pengaturan.nama_ujian){
+    $("judulUjian").textContent = sesi.pengaturan.nama_ujian;
+    $("subJudulUjian").textContent = "Kerjakan dengan tenang. Jawaban terkirim otomatis saat waktu habis.";
+  }
+  gambarSoal();
+  mulaiTimer();
+}
+
+function gambarSoal(){
+  if(!sesi || !sesi.soal.length) return;
+  var i = sesi.indeks, s = sesi.soal[i];
+  $("infoSoal").textContent = "Soal " + (i+1) + " dari " + sesi.soal.length +
+    (s.mapel ? " • " + s.mapel : "");
+  $("teksPertanyaan").textContent = s.pertanyaan || "";
+  var opsi = [["A", s.opsi_a], ["B", s.opsi_b], ["C", s.opsi_c], ["D", s.opsi_d]];
+  $("daftarOpsi").innerHTML = opsi.map(function(o){
+    var dipilih = sesi.jawaban[String(s.id)] === o[0] ? " dipilih" : "";
+    return '<button type="button" class="opsi-btn' + dipilih + '" data-huruf="' + o[0] + '">' +
+      '<span class="huruf">' + o[0] + '</span><span>' + esc(o[1]) + "</span></button>";
+  }).join("");
+  document.querySelectorAll(".opsi-btn").forEach(function(b){
+    b.addEventListener("click", function(){
+      sesi.jawaban[String(s.id)] = b.getAttribute("data-huruf");
+      simpanSesi(); gambarSoal();
+    });
+  });
+  $("btnRagu").textContent = sesi.ragu[String(s.id)] ? "🚩 Ragu-ragu (aktif)" : "🚩 Ragu-ragu";
+  $("btnSebelumnya").disabled = i === 0;
+  $("btnBerikutnya").disabled = i === sesi.soal.length - 1;
+  gambarNavigasi();
+}
+function gambarNavigasi(){
+  var terjawab = 0;
+  $("navigasiNomor").innerHTML = sesi.soal.map(function(s, i){
+    var id = String(s.id), kelas = "";
+    if(sesi.ragu[id]) kelas = " ragu";
+    else if(sesi.jawaban[id]) kelas = " terjawab";
+    if(sesi.jawaban[id]) terjawab++;
+    if(i === sesi.indeks) kelas += " sekarang";
+    return '<button type="button" class="nomor-btn' + kelas + '" data-indeks="' + i + '">' + (i+1) + "</button>";
+  }).join("");
+  document.querySelectorAll(".nomor-btn").forEach(function(b){
+    b.addEventListener("click", function(){
+      sesi.indeks = Number(b.getAttribute("data-indeks"));
+      simpanSesi(); gambarSoal();
+    });
+  });
+  $("infoTerjawab").textContent = "Terjawab " + terjawab + " dari " + sesi.soal.length + " soal.";
+}
+$("btnSebelumnya").addEventListener("click", function(){
+  if(sesi && sesi.indeks > 0){ sesi.indeks--; simpanSesi(); gambarSoal(); }
+});
+$("btnBerikutnya").addEventListener("click", function(){
+  if(sesi && sesi.indeks < sesi.soal.length - 1){ sesi.indeks++; simpanSesi(); gambarSoal(); }
+});
+$("btnRagu").addEventListener("click", function(){
+  if(!sesi) return;
+  var id = String(sesi.soal[sesi.indeks].id);
+  sesi.ragu[id] = !sesi.ragu[id];
+  simpanSesi(); gambarSoal();
+});
+
+function mulaiTimer(){
+  berhentiTimer();
+  var tick = function(){
+    if(!sesi) return;
+    var sisa = Math.max(0, Math.round((sesi.batasWaktu - Date.now()) / 1000));
+    var m = Math.floor(sisa / 60), d = sisa % 60;
+    var el = $("timer");
+    el.textContent = (m < 10 ? "0" : "") + m + ":" + (d < 10 ? "0" : "") + d;
+    el.classList.toggle("mepet", sisa <= 60);
+    if(sisa <= 0){
+      berhentiTimer();
+      pesan($("pesanUjian"), "Waktu habis. Jawaban dikirim otomatis…", "peringatan");
+      kirimJawaban(true);
+    }
+  };
+  tick();
+  timerId = setInterval(tick, 500);
+}
+function berhentiTimer(){ if(timerId){ clearInterval(timerId); timerId = null; } }
+
+$("btnKirim").addEventListener("click", function(){
+  if(!sesi || sedangKirim) return;
+  var belum = sesi.soal.filter(function(s){ return !sesi.jawaban[String(s.id)]; }).length;
+  var ragu = Object.keys(sesi.ragu).filter(function(k){ return sesi.ragu[k]; }).length;
+  var teks = "Kumpulkan jawaban sekarang?";
+  if(belum) teks += "\nMasih ada " + belum + " soal belum dijawab.";
+  if(ragu) teks += "\nAda " + ragu + " soal ditandai ragu-ragu.";
+  teks += "\nSetelah terkumpul, jawaban tidak bisa diubah.";
+  if(window.confirm(teks)) kirimJawaban(false);
+});
+
+function kirimJawaban(otomatis){
+  if(!sesi || sedangKirim) return;
+  sedangKirim = true;
+  var btn = $("btnKirim");
+  btn.disabled = true; btn.textContent = "Mengirim…";
+  var daftar = sesi.soal.map(function(s){
+    return { id_soal: s.id, jawaban: sesi.jawaban[String(s.id)] || "" };
+  });
+  api({ action:"kirim_jawaban", nis:sesi.nis, token:sesi.token, jawaban:daftar })
+    .then(function(res){
+      if(!res.ok) throw new Error(pesanError(res));
+      berhentiTimer();
+      var nama = (sesi.peserta && sesi.peserta.nama) || sesi.nis;
+      sesi = null; simpanSesi();
+      tampilHasil(res.skor, res.benar, res.total_soal,
+        (otomatis ? "Waktu habis — jawaban terkirim otomatis. " : "") + "Terima kasih, " + nama + ".");
+    })
+    .catch(function(err){
+      pesan($("pesanUjian"), "Gagal mengirim: " + err.message + " Periksa koneksi lalu klik Kumpulkan lagi.", "gagal");
+    })
+    .then(function(){
+      sedangKirim = false;
+      btn.disabled = false; btn.textContent = "✅ Kumpulkan Jawaban";
+    });
+}
+
+function tampilHasil(skor, benar, total, catatan){
+  berhentiTimer();
+  $("kartuLogin").classList.add("sembunyi");
+  $("kartuUjian").classList.add("sembunyi");
+  $("kartuHasil").classList.remove("sembunyi");
+  $("skorBesar").textContent = (skor === null || skor === undefined || skor === "") ? "—" : skor;
+  $("detailHasil").textContent = (benar !== null && benar !== undefined && total)
+    ? "Benar " + benar + " dari " + total + " soal"
+    : "";
+  pesan($("pesanHasil"), catatan || "", catatan ? "sukses" : "");
+  window.scrollTo(0,0);
+}
+$("btnKembaliLogin").addEventListener("click", function(){
+  $("kartuHasil").classList.add("sembunyi");
+  $("kartuLogin").classList.remove("sembunyi");
+  $("inputToken").value = "";
+  pesan($("pesanLogin"), "", "");
+});
+
+/* Anti-curang opsional (pengaturan lokal, bawaan mati):
+   pindah tab saat ujian -> lapor_pelanggaran -> status terkunci. */
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState !== "hidden") return;
+  if(!sesi || sedangKirim) return;
+  if(localStorage.getItem(KUNCI_ANTICURANG) !== "1") return;
+  var nis = sesi.nis, token = sesi.token;
+  berhentiTimer(); sesi = null; simpanSesi();
+  api({ action:"lapor_pelanggaran", nis:nis, token:token }).catch(function(){});
+  $("kartuUjian").classList.add("sembunyi");
+  $("kartuLogin").classList.remove("sembunyi");
+  pesan($("pesanLogin"), "Ujian terkunci karena berpindah tab/aplikasi. Minta admin reset pelanggaran untuk melanjutkan.", "gagal");
+});
+
+/* Pulihkan sesi ujian bila halaman dimuat ulang di tab yang sama,
+   supaya peserta tidak kena login_ganda. */
+(function pulihkanSesi(){
+  try{
+    var raw = sessionStorage.getItem(KUNCI_SESI);
+    if(!raw) return;
+    var s = JSON.parse(raw);
+    if(s && s.nis && s.token && Array.isArray(s.soal) && s.soal.length && s.batasWaktu > Date.now()){
+      sesi = s;
+      mulaiUjian();
+      pesan($("pesanUjian"), "Sesi ujian dipulihkan setelah halaman dimuat ulang. Waktu tetap berjalan.", "info");
+    } else {
+      sessionStorage.removeItem(KUNCI_SESI);
+    }
+  }catch(e){}
+})();
+
+/* ============================================================
+   ADMIN — token hanya di memori (variabel), tidak disimpan.
+   ============================================================ */
+var tokenAdmin = "";           // memori sesi saja — JANGAN localStorage
+var dataMonitoring = [];
+var dataLaporan = [];
+
+function apiAdmin(payload){
+  payload.token_admin = tokenAdmin;
+  return api(payload).then(function(res){
+    if(!res.ok) throw new Error(pesanError(res));
+    return res;
+  });
+}
+$("formLoginAdmin").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var calon = $("inputTokenAdmin").value;
+  var btn = $("btnLoginAdmin");
+  btn.disabled = true; btn.textContent = "Memeriksa…";
+  pesan($("pesanLoginAdmin"), "", "");
+  tokenAdmin = calon;
+  apiAdmin({ action:"monitoring" }).then(function(res){
+    $("inputTokenAdmin").value = "";
+    $("kartuLoginAdmin").classList.add("sembunyi");
+    $("panelAdmin").classList.remove("sembunyi");
+    $("lencanaAdmin").textContent = modeDemo() ? "Admin masuk (mode demo)" : "Admin masuk";
+    gambarMonitoring(res);
+    pesan($("pesanAdmin"), "Berhasil masuk. Data monitoring dimuat.", "sukses");
+  }).catch(function(err){
+    tokenAdmin = "";
+    pesan($("pesanLoginAdmin"), err.message, "gagal");
+  }).then(function(){
+    btn.disabled = false; btn.textContent = "Masuk Panel Admin";
+  });
+});
+$("btnKeluarAdmin").addEventListener("click", function(){
+  tokenAdmin = ""; dataMonitoring = []; dataLaporan = [];
+  $("panelAdmin").classList.add("sembunyi");
+  $("kartuLoginAdmin").classList.remove("sembunyi");
+  pesan($("pesanAdmin"), "", "");
+  pesan($("pesanLoginAdmin"), "Sudah keluar. Token admin dihapus dari memori.", "info");
+});
+document.querySelectorAll(".tab-admin button").forEach(function(b){
+  b.addEventListener("click", function(){
+    var tab = b.getAttribute("data-tab");
+    document.querySelectorAll(".tab-admin button").forEach(function(x){
+      x.classList.toggle("aktif", x === b);
+    });
+    ["monitoring","laporan","tambah-peserta","tambah-soal"].forEach(function(t){
+      $("tab-"+t).classList.toggle("sembunyi", t !== tab);
+    });
+    if(tab === "laporan" && !dataLaporan.length) muatLaporan();
+  });
+});
+
+function lencanaStatus(status){
+  var s = String(status || "belum").toLowerCase();
+  return '<span class="lencana ' + esc(s) + '">' + esc(s) + "</span>";
+}
+function gambarMonitoring(res){
+  dataMonitoring = Array.isArray(res.peserta) ? res.peserta : [];
+  var r = res.ringkasan || { total:dataMonitoring.length, belum:0, aktif:0, terkunci:0, selesai:0 };
+  $("ringkasanMonitoring").innerHTML =
+    [["Total", r.total], ["Belum", r.belum], ["Aktif", r.aktif], ["Terkunci", r.terkunci], ["Selesai", r.selesai]]
+    .map(function(k){
+      return '<div class="kotak-angka"><div class="angka">' + esc(k[1]) + '</div><div class="label">' + k[0] + "</div></div>";
+    }).join("");
+  gambarTabelMonitoring();
+}
+function gambarTabelMonitoring(){
+  var kata = $("cariPeserta").value.trim().toLowerCase();
+  var daftar = dataMonitoring.filter(function(p){
+    return !kata || String(p.nama).toLowerCase().indexOf(kata) >= 0 || String(p.nis).toLowerCase().indexOf(kata) >= 0;
+  });
+  if(!daftar.length){
+    $("tbodyMonitoring").innerHTML = '<tr><td colspan="7" class="kecil">Tidak ada peserta yang cocok.</td></tr>';
+    return;
+  }
+  $("tbodyMonitoring").innerHTML = daftar.map(function(p){
+    return "<tr><td>" + esc(p.nis) + "</td><td><b>" + esc(p.nama) + "</b></td>" +
+      "<td>" + esc(p.sekolah) + (p.kelas ? " / " + esc(p.kelas) : "") + "</td>" +
+      "<td>" + lencanaStatus(p.status) + "</td>" +
+      "<td>" + esc(p.skor === "" || p.skor === null || p.skor === undefined ? "—" : p.skor) + "</td>" +
+      "<td>" + esc(p.waktu_mulai || "—") + "</td>" +
+      '<td style="white-space:nowrap">' +
+        '<button type="button" class="btn abu kecil-btn btn-reset-login" data-nis="' + esc(p.nis) + '">Reset Login</button> ' +
+        '<button type="button" class="btn kuning kecil-btn btn-reset-pelanggaran" data-nis="' + esc(p.nis) + '">Reset Pelanggaran</button>' +
+      "</td></tr>";
+  }).join("");
+  document.querySelectorAll(".btn-reset-login").forEach(function(b){
+    b.addEventListener("click", function(){ resetPeserta("reset_login", b.getAttribute("data-nis")); });
+  });
+  document.querySelectorAll(".btn-reset-pelanggaran").forEach(function(b){
+    b.addEventListener("click", function(){ resetPeserta("reset_pelanggaran", b.getAttribute("data-nis")); });
+  });
+}
+$("cariPeserta").addEventListener("input", gambarTabelMonitoring);
+function muatMonitoring(){
+  return apiAdmin({ action:"monitoring" }).then(gambarMonitoring)
+    .catch(function(err){ pesan($("pesanAdmin"), err.message, "gagal"); });
+}
+$("btnRefreshMonitoring").addEventListener("click", function(){
+  pesan($("pesanAdmin"), "Memuat ulang monitoring…", "info");
+  muatMonitoring().then(function(){ pesan($("pesanAdmin"), "Monitoring diperbarui.", "sukses"); });
+});
+function resetPeserta(aksi, nis){
+  var label = aksi === "reset_login" ? "Reset login" : "Reset pelanggaran";
+  if(!window.confirm(label + " untuk NIS " + nis + "?")) return;
+  apiAdmin({ action:aksi, nis:nis }).then(function(res){
+    pesan($("pesanAdmin"), res.pesan || (label + " berhasil."), "sukses");
+    return muatMonitoring();
+  }).catch(function(err){ pesan($("pesanAdmin"), err.message, "gagal"); });
+}
+
+function muatLaporan(){
+  return apiAdmin({ action:"laporan_hasil" }).then(function(res){
+    dataLaporan = Array.isArray(res.hasil) ? res.hasil : [];
+    if(!dataLaporan.length){
+      $("tbodyLaporan").innerHTML = '<tr><td colspan="7" class="kecil">Belum ada data hasil.</td></tr>';
+      return;
+    }
+    $("tbodyLaporan").innerHTML = dataLaporan.map(function(p, i){
+      return "<tr><td>" + (i+1) + "</td><td>" + esc(p.nis) + "</td><td><b>" + esc(p.nama) + "</b></td>" +
+        "<td>" + esc(p.sekolah) + (p.kelas ? " / " + esc(p.kelas) : "") + "</td>" +
+        "<td>" + lencanaStatus(p.status) + "</td><td><b>" + esc(p.skor) + "</b></td>" +
+        "<td>" + esc(p.waktu_selesai || "—") + "</td></tr>";
+    }).join("");
+  }).catch(function(err){ pesan($("pesanAdmin"), err.message, "gagal"); });
+}
+$("btnRefreshLaporan").addEventListener("click", function(){
+  pesan($("pesanAdmin"), "Memuat ulang laporan…", "info");
+  muatLaporan().then(function(){ pesan($("pesanAdmin"), "Laporan diperbarui.", "sukses"); });
+});
+$("btnUnduhCsv").addEventListener("click", function(){
+  if(!dataLaporan.length){ pesan($("pesanAdmin"), "Muat laporan dulu sebelum mengunduh.", "peringatan"); return; }
+  var kutip = function(v){ return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
+  var baris = ["peringkat,nis,nama,sekolah,kelas,status,skor,waktu_mulai,waktu_selesai"];
+  dataLaporan.forEach(function(p, i){
+    baris.push([i+1, p.nis, p.nama, p.sekolah, p.kelas, p.status, p.skor, p.waktu_mulai, p.waktu_selesai].map(kutip).join(","));
+  });
+  var blob = new Blob(["\ufeff" + baris.join("\n")], { type:"text/csv;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "laporan-hasil-cbt.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+});
+
+/* ---------- Tambah peserta & soal ---------- */
+function hasilTambah(res, jenis){
+  var teks = "Berhasil menambah " + res.ditambah + " " + jenis + ".";
+  if(res.gagal && res.gagal.length) teks += " Gagal: " + res.gagal.join(", ") + ".";
+  pesan($("pesanAdmin"), teks, res.ditambah ? "sukses" : "peringatan");
+}
+$("formTambahPeserta").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var peserta = [{
+    nis: $("tpNis").value.trim(), nama: $("tpNama").value.trim(),
+    sekolah: $("tpSekolah").value.trim(), kelas: $("tpKelas").value.trim(),
+    token: $("tpToken").value.trim()
+  }];
+  apiAdmin({ action:"tambah_peserta", peserta:peserta }).then(function(res){
+    hasilTambah(res, "peserta");
+    if(res.ditambah){ ev.target.reset(); muatMonitoring(); }
+  }).catch(function(err){ pesan($("pesanAdmin"), err.message, "gagal"); });
+});
+$("formTambahSoal").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var soal = [{
+    id: $("tsId").value.trim(), mapel: $("tsMapel").value.trim(),
+    pertanyaan: $("tsPertanyaan").value.trim(),
+    opsi_a: $("tsA").value.trim(), opsi_b: $("tsB").value.trim(),
+    opsi_c: $("tsC").value.trim(), opsi_d: $("tsD").value.trim(),
+    kunci: $("tsKunci").value
+  }];
+  apiAdmin({ action:"tambah_soal", soal:soal }).then(function(res){
+    hasilTambah(res, "soal");
+    if(res.ditambah) ev.target.reset();
+  }).catch(function(err){ pesan($("pesanAdmin"), err.message, "gagal"); });
+});
+
+/* Parser CSV sederhana: mendukung koma di dalam tanda kutip. */
+function parseCsv(teks){
+  var baris = [], sel = "", barisIni = [], dalamKutip = false, i, c;
+  var t = String(teks || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  for(i = 0; i < t.length; i++){
+    c = t[i];
+    if(dalamKutip){
+      if(c === '"'){
+        if(t[i+1] === '"'){ sel += '"'; i++; }
+        else dalamKutip = false;
+      } else sel += c;
+    } else if(c === '"'){ dalamKutip = true; }
+    else if(c === ","){ barisIni.push(sel.trim()); sel = ""; }
+    else if(c === "\n"){ barisIni.push(sel.trim()); sel = ""; baris.push(barisIni); barisIni = []; }
+    else sel += c;
+  }
+  if(sel !== "" || barisIni.length){ barisIni.push(sel.trim()); baris.push(barisIni); }
+  return baris.filter(function(b){ return b.some(function(x){ return x !== ""; }); });
+}
+$("btnTambahPesertaCsv").addEventListener("click", function(){
+  var baris = parseCsv($("csvPeserta").value)
+    .filter(function(b){ return String(b[0]).toLowerCase() !== "nis"; });
+  if(!baris.length){ pesan($("pesanAdmin"), "Tempel data CSV peserta dulu.", "peringatan"); return; }
+  var peserta = baris.map(function(b){
+    return { nis:b[0]||"", nama:b[1]||"", sekolah:b[2]||"", kelas:b[3]||"", token:b[4]||"" };
+  });
+  apiAdmin({ action:"tambah_peserta", peserta:peserta }).then(function(res){
+    hasilTambah(res, "peserta");
+    if(res.ditambah){ $("csvPeserta").value = ""; muatMonitoring(); }
+  }).catch(function(err){ pesan($("pesanAdmin"), err.message, "gagal"); });
+});
+$("btnTambahSoalCsv").addEventListener("click", function(){
+  var baris = parseCsv($("csvSoal").value)
+    .filter(function(b){ return String(b[0]).toLowerCase() !== "id"; });
+  if(!baris.length){ pesan($("pesanAdmin"), "Tempel data CSV soal dulu.", "peringatan"); return; }
+  var soal = baris.map(function(b){
+    return { id:b[0]||"", mapel:b[1]||"", pertanyaan:b[2]||"", opsi_a:b[3]||"",
+             opsi_b:b[4]||"", opsi_c:b[5]||"", opsi_d:b[6]||"", kunci:(b[7]||"").toUpperCase() };
+  });
+  apiAdmin({ action:"tambah_soal", soal:soal }).then(function(res){
+    hasilTambah(res, "soal");
+    if(res.ditambah) $("csvSoal").value = "";
+  }).catch(function(err){ pesan($("pesanAdmin"), err.message, "gagal"); });
+});
+
+/* ============================================================
+   PENGATURAN
+   ============================================================ */
+$("btnSimpanUrl").addEventListener("click", function(){
+  var url = $("inputUrlBackend").value.trim();
+  if(url && !/^https:\/\//i.test(url)){
+    pesan($("pesanPengaturan"), "URL harus diawali https:// (URL Web App Apps Script).", "gagal");
+    return;
+  }
+  if(url) localStorage.setItem(KUNCI_URL, url);
+  else localStorage.removeItem(KUNCI_URL);
+  segarkanBanner();
+  pesan($("pesanPengaturan"),
+    url ? "URL backend disimpan di perangkat ini. Klik Tes Koneksi untuk memastikan."
+        : "URL pengganti dihapus. Aplikasi kembali memakai URL backend bawaan.",
+    "sukses");
+});
+$("btnHapusUrl").addEventListener("click", function(){
+  localStorage.removeItem(KUNCI_URL);
+  segarkanBanner();
+  pesan($("pesanPengaturan"), "URL pengganti dihapus. Aplikasi kembali memakai URL backend bawaan (spreadsheet Di).", "peringatan");
+});
+$("btnTesPing").addEventListener("click", function(){
+  var urlDiketik = $("inputUrlBackend").value.trim();
+  if(urlDiketik && urlDiketik !== backendUrl()){
+    pesan($("pesanPengaturan"), "Klik Simpan URL dulu, baru Tes Koneksi.", "peringatan");
+    return;
+  }
+  pesan($("pesanPengaturan"), "Menghubungi backend…", "info");
+  api({ action:"ping" }).then(function(res){
+    if(res.ok) pesan($("pesanPengaturan"),
+      "Koneksi berhasil: " + (res.pesan || "Backend aktif") + (res.waktu ? " (" + res.waktu + ")" : "") +
+      (modeDemo() ? " — ini mode demo, bukan spreadsheet asli." : ""), "sukses");
+    else pesan($("pesanPengaturan"), "Backend menjawab gagal: " + pesanError(res), "gagal");
+  }).catch(function(err){
+    pesan($("pesanPengaturan"), err.message, "gagal");
+  });
+});
+$("btnSimpanLokal").addEventListener("click", function(){
+  var durasi = Number($("inputDurasiLokal").value);
+  if(!(durasi > 0)){ pesan($("pesanPengaturan"), "Durasi cadangan harus lebih dari 0 menit.", "gagal"); return; }
+  localStorage.setItem(KUNCI_DURASI, String(durasi));
+  localStorage.setItem(KUNCI_ANTICURANG, $("inputAntiCurang").value);
+  pesan($("pesanPengaturan"), "Pengaturan lokal disimpan di perangkat ini.", "sukses");
+});
+$("btnResetDemo").addEventListener("click", function(){
+  if(!window.confirm("Atur ulang data demo ke contoh awal? Status/skor demo akan hilang.")) return;
+  localStorage.removeItem(KUNCI_DEMO);
+  demoMuat();
+  pesan($("pesanPengaturan"), "Data demo diatur ulang: peserta 1001–1003 status belum, 5 soal contoh.", "sukses");
+});
+
+/* ---------- Inisialisasi ---------- */
+(function init(){
+  var durasi = Number(localStorage.getItem(KUNCI_DURASI));
+  if(durasi > 0) $("inputDurasiLokal").value = durasi;
+  $("inputAntiCurang").value = localStorage.getItem(KUNCI_ANTICURANG) === "1" ? "1" : "0";
+  segarkanBanner();
+})();
+</script>
+</body>
+</html>
